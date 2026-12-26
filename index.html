@@ -52,9 +52,14 @@ body{margin:0;font-family:Georgia,"Songti SC",serif;background:#f4ead8;color:#2b
 .sheet-btns button{font:inherit;flex:1;padding:.8rem;border-radius:2rem;min-height:48px;cursor:pointer;border:1px solid #d8c49a;background:none;color:#8a6d3b}
 .sheet-btns #fBtn{background:#8a6d3b;border-color:#8a6d3b;color:#fff}
 #fMsg{text-align:center;color:#c0392b;min-height:1.2em}
+/* music toggle */
+#musicBtn{position:fixed;top:.9rem;right:1rem;z-index:20;background:none;border:1px solid #d8c49a;border-radius:2rem;color:#8a6d3b;font:inherit;font-size:.85rem;padding:.35rem .8rem;min-height:36px;cursor:pointer;opacity:.75;transition:opacity .2s}
+#musicBtn:hover{opacity:1}
+#musicBtn:active{transform:scale(.94)}
 @media (prefers-reduced-motion:reduce){#hint,#card.enter,.sheet-box{animation:none}}
 </style></head><body>
 <div class="brand"><b>怪点子博物馆</b>EKKE.CN</div>
+<button id="musicBtn" aria-label="背景音乐开关" title="背景音乐">🎵 音乐开</button>
 
 <div class="stage">
   <div id="hint"><span class="dot">👆</span><span class="txt">点 一 下</span></div>
@@ -143,7 +148,7 @@ function paintVote(){
 function vote(kind,ev){
   if(!current)return;
   if(votes[current.id]===kind)delete votes[current.id];else votes[current.id]=kind;
-  save(LS_V,votes);paintVote();
+  save(LS_V,votes);paintVote();sfxVote(kind);
   const btn=document.getElementById(kind==='want'?'vWant':'vWeird');
   btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop');
   if(votes[current.id])burst(ev.clientX,ev.clientY,kind==='want'?'❤️':'🌀');
@@ -157,16 +162,120 @@ function burst(x,y,ch){
     document.body.appendChild(s);setTimeout(()=>s.remove(),950);}
 }
 
+/* ---------- gentle generated audio: pentatonic ambience + soft sfx ---------- */
+const LS_M='ekke-music-v1';
+let musicOn=load(LS_M,'on')!=='off';
+let AC=null,master=null,bgmGain=null,sfxGain=null,bgmTimer=null,padTimer=null,noteIdx=4;
+const SCALE=[261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25]; /* C major pentatonic */
+const musicBtn=document.getElementById('musicBtn');
+function paintMusic(){musicBtn.textContent=musicOn?'🎵 音乐开':'🔇 音乐关';musicBtn.style.opacity=musicOn?'.85':'.55';}
+paintMusic();
+
+function ensureAudio(){
+  if(AC){if(AC.state==='suspended'&&musicOn)AC.resume();return true;}
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(!Ctx)return false;
+  AC=new Ctx();
+  master=AC.createGain();master.gain.value=musicOn?1:0;
+  /* soft echo for space, kept very quiet */
+  const delay=AC.createDelay(1);delay.delayTime.value=.34;
+  const fb=AC.createGain();fb.gain.value=.28;
+  const damp=AC.createBiquadFilter();damp.type='lowpass';damp.frequency.value=1400;
+  const wet=AC.createGain();wet.gain.value=.18;
+  master.connect(AC.destination);
+  master.connect(delay);delay.connect(damp);damp.connect(fb);fb.connect(delay);
+  delay.connect(wet);wet.connect(AC.destination);
+  bgmGain=AC.createGain();bgmGain.gain.value=.5;bgmGain.connect(master);
+  sfxGain=AC.createGain();sfxGain.gain.value=.7;sfxGain.connect(master);
+  if(musicOn)startBgm();
+  return true;
+}
+function tone(freq,{t=0,dur=3,vol=.04,type='sine',dest=null,attack=.6}={}){
+  if(!AC)return;
+  const t0=AC.currentTime+t,o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+attack);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  o.connect(g);g.connect(dest||bgmGain);
+  o.start(t0);o.stop(t0+dur+.1);
+}
+function bgmNote(){
+  if(!AC||!musicOn)return;
+  /* slow random walk on the pentatonic scale, lots of air between notes */
+  noteIdx=Math.max(0,Math.min(SCALE.length-1,noteIdx+[-2,-1,-1,0,1,1,2][Math.floor(Math.random()*7)]));
+  tone(SCALE[noteIdx],{dur:4.2,vol:.038,attack:.9});
+  if(Math.random()<.3)tone(SCALE[noteIdx]/2,{dur:5,vol:.02,attack:1.2}); /* soft low root */
+  bgmTimer=setTimeout(bgmNote,2600+Math.random()*2400);
+}
+function bgmPad(){
+  if(!AC||!musicOn)return;
+  const roots=[130.81,146.83,164.81,196.00];
+  const r=roots[Math.floor(Math.random()*roots.length)];
+  tone(r,{dur:11,vol:.016,attack:3.5});
+  tone(r*1.5,{dur:11,vol:.010,attack:4});
+  padTimer=setTimeout(bgmPad,12000+Math.random()*6000);
+}
+function startBgm(){
+  if(!AC||bgmTimer)return;
+  bgmNote();bgmPad();
+}
+function stopBgm(){clearTimeout(bgmTimer);clearTimeout(padTimer);bgmTimer=padTimer=null;}
+
+function sfxDing(){ /* exhibit appears: soft two-note chime + faint page swish */
+  if(!AC||!musicOn)return;
+  const base=SCALE[3+Math.floor(Math.random()*4)];
+  tone(base*2,{dur:1.1,vol:.045,attack:.01,dest:sfxGain});
+  tone(base*3,{t:.07,dur:.9,vol:.018,attack:.01,dest:sfxGain});
+  const len=AC.sampleRate*.18,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=AC.createBufferSource();src.buffer=buf;
+  const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=.8;
+  f.frequency.setValueAtTime(500,AC.currentTime);
+  f.frequency.exponentialRampToValueAtTime(1600,AC.currentTime+.15);
+  const g=AC.createGain();g.gain.value=.025;
+  src.connect(f);f.connect(g);g.connect(sfxGain);src.start();
+}
+function sfxVote(kind){
+  if(!AC||!musicOn)return;
+  if(kind==='want'){tone(659.25,{dur:.7,vol:.04,attack:.01,dest:sfxGain});
+    tone(880,{t:.09,dur:.8,vol:.035,attack:.01,dest:sfxGain});}
+  else{tone(587.33,{dur:.6,vol:.035,attack:.01,dest:sfxGain});
+    tone(440,{t:.11,dur:.8,vol:.03,attack:.01,dest:sfxGain});}
+}
+function sfxDone(){ /* submitted: tiny rising arpeggio */
+  if(!AC||!musicOn)return;
+  [523.25,659.25,783.99].forEach((f,i)=>tone(f,{t:i*.1,dur:1,vol:.035,attack:.01,dest:sfxGain}));
+}
+
+/* autoplay rules: start audio on first interaction */
+addEventListener('pointerdown',()=>{if(musicOn)ensureAudio();},{passive:true});
+addEventListener('keydown',()=>{if(musicOn)ensureAudio();});
+document.addEventListener('visibilitychange',()=>{
+  if(!AC)return;
+  if(document.hidden)AC.suspend();
+  else if(musicOn)AC.resume();
+});
+musicBtn.addEventListener('click',ev=>{
+  ev.stopPropagation();
+  musicOn=!musicOn;save(LS_M,musicOn?'on':'off');paintMusic();
+  if(musicOn){ensureAudio();if(AC){AC.resume();
+    master.gain.cancelScheduledValues(AC.currentTime);
+    master.gain.linearRampToValueAtTime(1,AC.currentTime+.8);startBgm();}}
+  else if(AC){master.gain.cancelScheduledValues(AC.currentTime);
+    master.gain.linearRampToValueAtTime(0,AC.currentTime+.5);stopBgm();}
+});
+
 /* tap anywhere to show / change; interactive bits stop propagation */
 document.body.addEventListener('click',ev=>{
-  if(ev.target.closest('#voteBox,#submitBtn,#sheet,.universe'))return;
-  next();
+  if(ev.target.closest('#voteBox,#submitBtn,#sheet,.universe,#musicBtn'))return;
+  next();sfxDing();
 });
 document.getElementById('vWant').addEventListener('click',ev=>vote('want',ev));
 document.getElementById('vWeird').addEventListener('click',ev=>vote('weird',ev));
 addEventListener('keydown',ev=>{
   if(sheet.classList.contains('on'))return;
-  if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();next();}
+  if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();next();sfxDing();}
 });
 
 /* submit sheet */
@@ -185,6 +294,6 @@ document.getElementById('fBtn').addEventListener('click',ev=>{
   votes[e.id]='want';save(LS_V,votes);
   document.getElementById('fTitle').value='';document.getElementById('fDesc').value='';msg.textContent='';
   sheet.classList.remove('on');
-  show(e);burst(innerWidth/2,innerHeight/2,'🖼️');
+  show(e);burst(innerWidth/2,innerHeight/2,'🖼️');sfxDone();
 });
 </script></body></html>
