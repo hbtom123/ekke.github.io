@@ -1,82 +1,90 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>怪点子博物馆 · ekke.cn</title><meta name="description" content="每周收藏一个不靠谱但快乐的怪点子。点卡翻面，投票表态，还能投递你自己的怪点子。"><link rel="canonical" href="https://ekke.cn/"><link rel="icon" href="favicon.svg">
+<title>怪点子博物馆 · ekke.cn</title><meta name="description" content="一座空白的博物馆。点一下，随机出现一件怪点子展品；再点，换一件。"><link rel="canonical" href="https://ekke.cn/"><link rel="icon" href="favicon.svg">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:Georgia,"Songti SC",serif;background:#f4ead8;color:#2b2118}
-header{text-align:center;padding:3.2rem 1rem 1.6rem;border-bottom:4px double #8a6d3b}
-h1{font-size:clamp(2.2rem,7vw,4rem);letter-spacing:.15em;margin:.3rem}
-.sub{color:#8a6d3b;letter-spacing:.4em}
-.hint{color:#8a6d3b;font-size:.9rem}
-button{font:inherit;background:#8a6d3b;color:#fff;border:0;padding:.8rem 1.6rem;cursor:pointer;border-radius:2rem;min-height:48px;transition:transform .15s}
-button:active{transform:scale(.95)}
-#drawBtn{font-size:1.05rem;box-shadow:0 6px 18px rgba(138,109,59,.35)}
-main{max-width:960px;margin:auto;padding:2rem 1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem}
-/* flip card */
-.card{perspective:900px;height:300px;cursor:pointer}
-.card-inner{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.4,.1,.2,1);transform-style:preserve-3d}
-.card.flipped .card-inner{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fffaf0;border:1px solid #d8c49a;padding:1.5rem;box-shadow:0 8px 24px rgba(90,60,20,.12);display:flex;flex-direction:column}
-.face.back{transform:rotateY(180deg);background:#2b2118;color:#f4ead8}
-.no{color:#b08d4f;font-size:.8rem;letter-spacing:.3em}
-.face h2{margin:.6rem 0;font-size:1.6rem}
-.tag{align-self:flex-start;background:#2b2118;color:#f4ead8;padding:.15rem .6rem;font-size:.75rem}
-.face.back .tag{background:#f4ead8;color:#2b2118}
-.flip-hint{margin-top:auto;color:#b08d4f;font-size:.8rem}
-.face p{line-height:1.7;margin:.4rem 0}
-/* vote */
-.vote{margin-top:auto}
-.vote-btns{display:flex;gap:.6rem}
-.vote-btns button{flex:1;padding:.6rem .4rem;font-size:.95rem}
-.btn-want{background:#c0392b}.btn-weird{background:#5d6d7e}
-.vote-btns button.chosen{outline:3px solid #f4ead8;outline-offset:2px}
-.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:.6rem 0 .3rem;background:#5d6d7e}
-.bar .fill{background:#c0392b;width:50%;transition:width .8s cubic-bezier(.4,.1,.2,1)}
-.vote-count{font-size:.8rem;color:#d8c49a;display:flex;justify-content:space-between}
-@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+html,body{height:100%}
+body{margin:0;font-family:Georgia,"Songti SC",serif;background:#f4ead8;color:#2b2118;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
+.brand{position:fixed;top:1.1rem;left:0;right:0;text-align:center;color:#b08d4f;font-size:.8rem;letter-spacing:.45em;pointer-events:none}
+.brand b{display:block;font-size:1rem;letter-spacing:.3em;color:#8a6d3b;font-weight:normal;margin-bottom:.2rem}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:4.5rem 1.2rem 5rem}
+#hint{text-align:center;color:#b08d4f;animation:breathe 2.6s ease-in-out infinite;pointer-events:none}
+#hint .dot{font-size:2rem;display:block;margin-bottom:.6rem}
+#hint .txt{letter-spacing:.5em;font-size:.95rem;text-indent:.5em}
+@keyframes breathe{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.9;transform:scale(1.04)}}
+/* exhibit card */
+#card{display:none;max-width:430px;width:100%;background:#fffaf0;border:1px solid #d8c49a;box-shadow:0 18px 44px rgba(90,60,20,.18);padding:2.2rem 1.9rem 1.6rem;text-align:center}
+#card.on{display:block}
+#card.enter{animation:enter .55s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes enter{from{opacity:0;transform:translateY(36px) scale(.94) rotate(var(--tilt,0deg))}to{opacity:1;transform:translateY(0) scale(1) rotate(var(--tilt,0deg))}}
+.no{color:#b08d4f;font-size:.75rem;letter-spacing:.35em}
+#card h1{font-size:clamp(1.7rem,6.5vw,2.3rem);margin:.7rem 0 .5rem;font-weight:normal;line-height:1.3}
+.tag{display:inline-block;background:#2b2118;color:#f4ead8;padding:.15rem .7rem;font-size:.75rem;letter-spacing:.2em}
+#card p{line-height:1.85;color:#4a3a28;margin:1.1rem 0 0;font-size:1.02rem}
+.again{margin-top:1.4rem;color:#c9b183;font-size:.8rem;letter-spacing:.35em;text-indent:.35em}
+/* vote, small and quiet */
+.vote{margin-top:1.1rem;padding-top:1rem;border-top:1px dashed #d8c49a;display:flex;align-items:center;justify-content:center;gap:.7rem;cursor:default}
+.vote button{font:inherit;font-size:.85rem;background:none;border:1px solid #d8c49a;color:#8a6d3b;border-radius:2rem;padding:.45rem 1rem;min-height:40px;cursor:pointer;transition:all .15s}
+.vote button:active{transform:scale(.94)}
+.vote button.chosen-want{background:#c0392b;border-color:#c0392b;color:#fff}
+.vote button.chosen-weird{background:#5d6d7e;border-color:#5d6d7e;color:#fff}
+.vote .pct{font-size:.78rem;color:#b08d4f;min-width:5.2em}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
 .pop{animation:pop .35s}
-@keyframes glow{0%,100%{box-shadow:0 8px 24px rgba(90,60,20,.12)}50%{box-shadow:0 0 0 4px #c0392b,0 12px 32px rgba(192,57,43,.45)}}
-.card.winner .face{animation:glow 1s ease-in-out 3}
-/* slot machine */
-#slot{display:none;position:fixed;inset:0;background:rgba(43,33,24,.82);z-index:50;align-items:center;justify-content:center;padding:1rem}
-#slot.on{display:flex}
-.slot-box{background:#fffaf0;border:4px double #8a6d3b;padding:2rem 1.5rem;text-align:center;max-width:420px;width:100%}
-.slot-box .label{color:#8a6d3b;letter-spacing:.3em;font-size:.85rem}
-#slotName{font-size:1.9rem;margin:1rem 0;min-height:2.6rem}
-#slotName.spinning{filter:blur(1px)}
-/* submit form */
-.submit{max-width:640px;margin:1rem auto 2rem;padding:1.5rem;background:#fffaf0;border:1px solid #d8c49a;box-shadow:0 8px 24px rgba(90,60,20,.12)}
-.submit h2{margin-top:0}
-.submit input,.submit textarea,.submit select{width:100%;font:inherit;padding:.7rem;margin:.35rem 0 .8rem;border:1px solid #d8c49a;background:#fff;border-radius:.4rem}
-.submit textarea{min-height:84px;resize:vertical}
-.del{align-self:flex-end;background:none;color:#b08d4f;padding:.3rem .6rem;min-height:36px;font-size:.8rem}
-.burst{position:fixed;pointer-events:none;z-index:60;font-size:1.4rem;animation:burst 0.9s ease-out forwards}
+.burst{position:fixed;pointer-events:none;z-index:60;font-size:1.2rem;animation:burst .9s ease-out forwards}
 @keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
-.center{text-align:center;padding:1rem}
-footer{text-align:center;padding:2rem;color:#8a6d3b}
-.universe{display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:center;padding:1.2rem;font-size:.85rem}.universe a{color:inherit}
-@media (prefers-reduced-motion:reduce){.card-inner,.bar .fill{transition:none}}
+/* corners */
+.corner{position:fixed;bottom:1rem;font-size:.8rem;color:#b08d4f;z-index:10}
+#submitBtn{left:1.1rem;background:none;border:0;font:inherit;color:#b08d4f;cursor:pointer;padding:.5rem .2rem;letter-spacing:.15em}
+#counter{right:1.1rem;letter-spacing:.2em;pointer-events:none}
+.universe{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;gap:.9rem;font-size:.72rem;white-space:nowrap;z-index:10}
+.universe a{color:#c9b183;text-decoration:none;padding:.4rem 0}
+@media(max-width:640px){.universe{display:none}}
+/* submit sheet */
+#sheet{display:none;position:fixed;inset:0;background:rgba(43,33,24,.55);z-index:50;align-items:flex-end;justify-content:center;cursor:default}
+#sheet.on{display:flex}
+.sheet-box{background:#fffaf0;width:100%;max-width:480px;padding:1.6rem 1.5rem 2rem;border-top:4px double #8a6d3b;animation:up .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+.sheet-box h2{margin:0 0 .4rem;font-weight:normal;font-size:1.3rem}
+.sheet-box p{color:#8a6d3b;font-size:.88rem;margin:.2rem 0 1rem;line-height:1.6}
+.sheet-box input,.sheet-box textarea,.sheet-box select{width:100%;font:inherit;padding:.7rem;margin:.3rem 0 .7rem;border:1px solid #d8c49a;background:#fff;border-radius:.4rem}
+.sheet-box textarea{min-height:76px;resize:vertical}
+.sheet-btns{display:flex;gap:.7rem}
+.sheet-btns button{font:inherit;flex:1;padding:.8rem;border-radius:2rem;min-height:48px;cursor:pointer;border:1px solid #d8c49a;background:none;color:#8a6d3b}
+.sheet-btns #fBtn{background:#8a6d3b;border-color:#8a6d3b;color:#fff}
+#fMsg{text-align:center;color:#c0392b;min-height:1.2em}
+@media (prefers-reduced-motion:reduce){#hint,#card.enter,.sheet-box{animation:none}}
 </style></head><body>
-<header><div class="sub">EKKE.CN · 每周一展</div><h1>怪点子博物馆</h1>
-<p>收藏不靠谱、没用处、但想想就快乐的发明与脑洞。</p>
-<p class="hint">👆 点一张卡片翻面，看看展品说明，再投个票</p>
-<button id="drawBtn">🎰 随机抽一件展品</button></header>
-<main id="gallery"></main>
+<div class="brand"><b>怪点子博物馆</b>EKKE.CN</div>
 
-<section class="submit">
-<h2>📮 投递你的怪点子</h2>
-<p>写下来，它就立刻成为本馆展品，挂在展厅里（保存在你这台设备上）。</p>
-<input id="fTitle" maxlength="20" placeholder="展品名字，比如：会自己躲猫猫的袜子">
-<textarea id="fDesc" maxlength="120" placeholder="它有什么用？没用也没关系，快乐就行。"></textarea>
-<select id="fTag"><option>生活</option><option>家居</option><option>出行</option><option>厨房</option><option>园艺</option><option>睡眠</option><option>其他</option></select>
-<button id="fBtn" style="width:100%">挂上展厅 🖼️</button>
-<p id="fMsg" class="hint" style="text-align:center"></p>
-</section>
+<div class="stage">
+  <div id="hint"><span class="dot">👆</span><span class="txt">点 一 下</span></div>
+  <article id="card" aria-live="polite">
+    <div class="no" id="cNo"></div>
+    <h1 id="cTitle"></h1>
+    <span class="tag" id="cTag"></span>
+    <p id="cDesc"></p>
+    <div class="vote" id="voteBox">
+      <button id="vWant">❤️ 想要</button>
+      <span class="pct" id="vPct"></span>
+      <button id="vWeird">🌀 太怪了</button>
+    </div>
+    <div class="again">再 点 一 下 ， 换 一 件</div>
+  </article>
+</div>
 
-<div class="center"><p id="ticket"></p></div>
-<footer>本馆不卖门票，只收笑声。</footer>
-<nav class="universe"><span>🪐 小宇宙</span><a href="https://dola.cn">人机实验室</a><a href="https://questyle.cn">每日未来</a><a href="https://vcvk.com">诗词漫游</a><a href="https://vvka.com">人生计算器</a><a href="https://vnke.com">每周小玩具</a><a href="https://ekke.cn">怪点子博物馆</a><a href="https://vvkc.com">一页一世界</a></nav>
+<button class="corner" id="submitBtn">📮 投递怪点子</button>
+<nav class="universe"><a href="https://dola.cn">人机实验室</a><a href="https://questyle.cn">每日未来</a><a href="https://vcvk.com">诗词漫游</a><a href="https://vvka.com">人生计算器</a><a href="https://vnke.com">每周小玩具</a><a href="https://vvkc.com">一页一世界</a></nav>
+<div class="corner" id="counter"></div>
 
-<div id="slot"><div class="slot-box"><div class="label">🎰 抽 展 品 中</div><div id="slotName">？？？</div><p class="hint" id="slotHint">命运的转盘正在转动…</p></div></div>
+<div id="sheet"><div class="sheet-box">
+  <h2>📮 投递你的怪点子</h2>
+  <p>写下来，它就进入本馆展品池，点按时可能随机出现（保存在你这台设备上）。</p>
+  <input id="fTitle" maxlength="20" placeholder="展品名字，比如：会自己躲猫猫的袜子">
+  <textarea id="fDesc" maxlength="120" placeholder="它有什么用？没用也没关系，快乐就行。"></textarea>
+  <select id="fTag"><option>生活</option><option>家居</option><option>出行</option><option>厨房</option><option>园艺</option><option>睡眠</option><option>其他</option></select>
+  <p id="fMsg"></p>
+  <div class="sheet-btns"><button id="fCancel">算了</button><button id="fBtn">放进展品池</button></div>
+</div></div>
 
 <script>
 const base=[
@@ -85,124 +93,94 @@ const base=[
 {id:"003",title:"冰箱留言板 AI",desc:"打开冰箱时，它根据剩菜即兴编一首诗。吃不吃完另说，至少剩菜有了尊严。",tag:"厨房",want:152,weird:41},
 {id:"004",title:"拖延症兑换券",desc:"把今天拖延的事存起来，周末一次性兑换成一下午心安理得的躺平。",tag:"生活",want:231,weird:18},
 {id:"005",title:"给植物开的播客",desc:"每天给绿植讲三分钟人类八卦。植物长势不保证，邻居会以为你很有生活。",tag:"园艺",want:97,weird:63},
-{id:"006",title:"梦境气象台",desc:"睡前预报今晚的梦：多云转奇幻，局部有前任出没，建议带好闹钟。",tag:"睡眠",want:176,weird:52}];
+{id:"006",title:"梦境气象台",desc:"睡前预报今晚的梦：多云转奇幻，局部有前任出没，建议带好闹钟。",tag:"睡眠",want:176,weird:52},
+{id:"007",title:"会自己躲猫猫的袜子",desc:"洗衣机里永远少一只的那只，其实是它在玩。找到它，它就奖励你一整天的好运气。",tag:"生活",want:143,weird:47},
+{id:"008",title:"夸夸镜子",desc:"照镜子时随机夸你一句，绝不重样。缺点是夸得太真诚，容易迟到。",tag:"家居",want:208,weird:29},
+{id:"009",title:"雨天拖鞋船",desc:"下雨天把拖鞋变成小船，载着你的脚渡过水坑。鞋湿了，心没湿。",tag:"出行",want:74,weird:91},
+{id:"010",title:"给云朵起名的望远镜",desc:"对着天空看，它给每朵云起一个名字并登记造册。今天这朵，叫阿飘。",tag:"生活",want:119,weird:58},
+{id:"011",title:"反向日历",desc:"不数还剩多少天，只数已经快乐了多少天。翻一页，成就感加一。",tag:"生活",want:187,weird:22},
+{id:"012",title:"可以充电的月亮",desc:"白天晒太阳蓄电，晚上挂在窗边当小夜灯。月光是借的，温柔是自己的。",tag:"睡眠",want:164,weird:38}];
 const LS_V='ekke-votes-v1',LS_U='ekke-user-exhibits-v1';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let votes=load(LS_V,{});           // {id:'want'|'weird'}
-let mine=load(LS_U,[]);            // user exhibits
-const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let votes=load(LS_V,{}),mine=load(LS_U,[]);
 const all=()=>base.concat(mine);
 const counts=e=>({want:e.want+(votes[e.id]==='want'?1:0),weird:e.weird+(votes[e.id]==='weird'?1:0)});
-const g=document.getElementById('gallery');
 
-function cardHTML(e){
-  const c=counts(e),pct=Math.round(c.want/(c.want+c.weird)*100),my=votes[e.id];
-  return `<article class="card" data-id="${e.id}" tabindex="0" aria-label="${esc(e.title)}，点按翻面">
-  <div class="card-inner">
-    <div class="face front"><div class="no">展品 No.${e.id}</div><h2>${esc(e.title)}</h2>
-      <span class="tag">${esc(e.tag)}</span>
-      <div class="flip-hint">👆 点我翻面看说明</div></div>
-    <div class="face back"><div class="no">展品 No.${e.id}</div><p>${esc(e.desc)}</p>
-      <div class="vote">
-        <div class="vote-btns">
-          <button class="btn-want ${my==='want'?'chosen':''}" data-vote="want">❤️ 想要</button>
-          <button class="btn-weird ${my==='weird'?'chosen':''}" data-vote="weird">🌀 太怪了</button>
-        </div>
-        <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
-        <div class="vote-count"><span>想要 ${c.want}</span><span>${pct}% 的人想要</span><span>太怪 ${c.weird}</span></div>
-      </div>
-      ${e.mine?'<button class="del" data-del="1">撤下这件展品</button>':''}
-    </div>
-  </div></article>`;
+const hint=document.getElementById('hint'),card=document.getElementById('card'),
+      counter=document.getElementById('counter'),sheet=document.getElementById('sheet');
+let current=null,seen=0;
+
+function show(e){
+  current=e;seen++;
+  hint.style.display='none';
+  document.getElementById('cNo').textContent='展品 No.'+e.id;
+  document.getElementById('cTitle').textContent=e.title;
+  document.getElementById('cTag').textContent=e.tag;
+  document.getElementById('cDesc').textContent=e.desc;
+  card.style.setProperty('--tilt',(Math.random()*2.4-1.2).toFixed(2)+'deg');
+  card.classList.remove('enter');void card.offsetWidth;
+  card.classList.add('on','enter');
+  counter.textContent='已看 '+seen+' 件 · 共 '+all().length+' 件';
+  paintVote();
 }
-function render(keepFlipped){
-  const flipped=new Set([...g.querySelectorAll('.card.flipped')].map(c=>c.dataset.id));
-  g.innerHTML=all().map(cardHTML).join('');
-  if(keepFlipped)g.querySelectorAll('.card').forEach(c=>{if(flipped.has(c.dataset.id))c.classList.add('flipped')});
+function next(){
+  const list=all();let e;
+  do{e=list[Math.floor(Math.random()*list.length)]}while(list.length>1&&current&&e.id===current.id);
+  show(e);
 }
-render(false);
-
-/* flip + vote + delete (event delegation, touch friendly) */
-g.addEventListener('click',ev=>{
-  const card=ev.target.closest('.card');if(!card)return;
-  const id=card.dataset.id;
-  const voteBtn=ev.target.closest('[data-vote]');
-  if(voteBtn){
-    votes[id]=votes[id]===voteBtn.dataset.vote?undefined:voteBtn.dataset.vote;
-    if(!votes[id])delete votes[id];
-    save(LS_V,votes);render(true);
-    const nc=g.querySelector(`.card[data-id="${id}"]`);
-    nc.classList.add('flipped');
-    const nb=nc.querySelector(`[data-vote="${voteBtn.dataset.vote}"]`);
-    if(nb&&votes[id]){nb.classList.add('pop');burst(ev.clientX,ev.clientY,voteBtn.dataset.vote==='want'?'❤️':'🌀');}
-    return;
-  }
-  if(ev.target.closest('[data-del]')){
-    mine=mine.filter(e=>e.id!==id);save(LS_U,mine);render(true);return;
-  }
-  card.classList.toggle('flipped');
-});
-g.addEventListener('keydown',ev=>{
-  if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList.contains('card')){ev.preventDefault();ev.target.classList.toggle('flipped');}
-});
-
-/* emoji burst */
+function paintVote(){
+  if(!current)return;
+  const c=counts(current),pct=Math.round(c.want/(c.want+c.weird)*100);
+  document.getElementById('vPct').textContent=pct+'% 的人想要';
+  document.getElementById('vWant').className=votes[current.id]==='want'?'chosen-want':'';
+  document.getElementById('vWeird').className=votes[current.id]==='weird'?'chosen-weird':'';
+}
+function vote(kind,ev){
+  if(!current)return;
+  if(votes[current.id]===kind)delete votes[current.id];else votes[current.id]=kind;
+  save(LS_V,votes);paintVote();
+  const btn=document.getElementById(kind==='want'?'vWant':'vWeird');
+  btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop');
+  if(votes[current.id])burst(ev.clientX,ev.clientY,kind==='want'?'❤️':'🌀');
+}
 function burst(x,y,ch){
-  for(let i=0;i<10;i++){const s=document.createElement('span');s.className='burst';s.textContent=ch;
+  for(let i=0;i<8;i++){const s=document.createElement('span');s.className='burst';s.textContent=ch;
     s.style.left=x+'px';s.style.top=y+'px';
-    s.style.setProperty('--dx',(Math.random()*180-90)+'px');
-    s.style.setProperty('--dy',(-60-Math.random()*110)+'px');
+    s.style.setProperty('--dx',(Math.random()*150-75)+'px');
+    s.style.setProperty('--dy',(-50-Math.random()*90)+'px');
     s.style.setProperty('--r',(Math.random()*180-90)+'deg');
     document.body.appendChild(s);setTimeout(()=>s.remove(),950);}
 }
 
-/* slot-machine draw */
-const slot=document.getElementById('slot'),slotName=document.getElementById('slotName'),slotHint=document.getElementById('slotHint');
-let drawing=false;
-document.getElementById('drawBtn').addEventListener('click',()=>{
-  if(drawing)return;drawing=true;
-  const list=all(),winner=list[Math.floor(Math.random()*list.length)];
-  slot.classList.add('on');slotName.classList.add('spinning');slotHint.textContent='命运的转盘正在转动…';
-  let delay=60,elapsed=0;
-  (function tick(){
-    slotName.textContent='《'+list[Math.floor(Math.random()*list.length)].title+'》';
-    elapsed+=delay;delay*=1.16;
-    if(elapsed<2100){setTimeout(tick,delay);}
-    else{
-      slotName.textContent='🎉《'+winner.title+'》';slotName.classList.remove('spinning');
-      slotHint.textContent='就是它了！正在带你去展厅…';
-      burst(innerWidth/2,innerHeight/2,'🎉');
-      setTimeout(()=>{
-        slot.classList.remove('on');drawing=false;
-        const card=g.querySelector(`.card[data-id="${winner.id}"]`);
-        if(card){card.classList.add('flipped','winner');
-          card.scrollIntoView({behavior:'smooth',block:'center'});
-          setTimeout(()=>card.classList.remove('winner'),3200);}
-        document.getElementById('ticket').textContent=`🎟️ 今日推荐参观：No.${winner.id}《${winner.title}》`;
-      },1100);
-    }
-  })();
+/* tap anywhere to show / change; interactive bits stop propagation */
+document.body.addEventListener('click',ev=>{
+  if(ev.target.closest('#voteBox,#submitBtn,#sheet,.universe'))return;
+  next();
+});
+document.getElementById('vWant').addEventListener('click',ev=>vote('want',ev));
+document.getElementById('vWeird').addEventListener('click',ev=>vote('weird',ev));
+addEventListener('keydown',ev=>{
+  if(sheet.classList.contains('on'))return;
+  if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();next();}
 });
 
-/* submit your own exhibit */
+/* submit sheet */
+document.getElementById('submitBtn').addEventListener('click',()=>sheet.classList.add('on'));
+document.getElementById('fCancel').addEventListener('click',()=>sheet.classList.remove('on'));
+sheet.addEventListener('click',ev=>{if(ev.target===sheet)sheet.classList.remove('on');});
 document.getElementById('fBtn').addEventListener('click',ev=>{
   const t=document.getElementById('fTitle').value.trim(),
         d=document.getElementById('fDesc').value.trim(),
-        tag=document.getElementById('fTag').value,
         msg=document.getElementById('fMsg');
   if(!t){msg.textContent='先给展品起个名字吧 ✏️';return;}
   const e={id:'U'+Date.now().toString(36).toUpperCase(),title:t,
-    desc:d||'馆长还没写说明，但光看名字就很快乐。',tag,want:1,weird:0,mine:true};
+    desc:d||'馆长还没写说明，但光看名字就很快乐。',
+    tag:document.getElementById('fTag').value,want:1,weird:0,mine:true};
   mine.push(e);save(LS_U,mine);
   votes[e.id]='want';save(LS_V,votes);
-  render(true);
-  document.getElementById('fTitle').value='';document.getElementById('fDesc').value='';
-  msg.textContent='✅ 已挂上展厅！';
-  burst(ev.clientX,ev.clientY,'🖼️');
-  const card=g.querySelector(`.card[data-id="${e.id}"]`);
-  if(card){card.classList.add('flipped','winner');
-    card.scrollIntoView({behavior:'smooth',block:'center'});
-    setTimeout(()=>card.classList.remove('winner'),3200);}
+  document.getElementById('fTitle').value='';document.getElementById('fDesc').value='';msg.textContent='';
+  sheet.classList.remove('on');
+  show(e);burst(innerWidth/2,innerHeight/2,'🖼️');
 });
 </script></body></html>
