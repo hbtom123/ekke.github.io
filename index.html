@@ -55,11 +55,14 @@ body{margin:0;font-family:Georgia,"Songti SC",serif;background:#f4ead8;color:#2b
 /* music toggle */
 #musicBtn{position:fixed;top:.9rem;right:1rem;z-index:20;background:none;border:1px solid #d8c49a;border-radius:2rem;color:#8a6d3b;font:inherit;font-size:.85rem;padding:.35rem .8rem;min-height:36px;cursor:pointer;opacity:.75;transition:opacity .2s}
 #musicBtn:hover{opacity:1}
+#newyearLink{position:fixed;top:.9rem;left:1rem;z-index:20;border:1px solid #d8c49a;border-radius:2rem;color:#8a6d3b;font-size:.85rem;padding:.35rem .8rem;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;opacity:.85;transition:opacity .2s;background:rgba(244,234,216,.6)}
+#newyearLink:hover{opacity:1}
 #musicBtn:active{transform:scale(.94)}
 @media (prefers-reduced-motion:reduce){#hint,#card.enter,.sheet-box{animation:none}}
 </style></head><body>
 <div class="brand"><b>怪点子博物馆</b>EKKE.CN</div>
 <button id="musicBtn" aria-label="背景音乐开关" title="背景音乐">🎵 音乐开</button>
+<a id="newyearLink" href="/newyear-2027.html">🎆 2027 元旦祝福</a>
 
 <div class="stage">
   <div id="hint"><span class="dot">👆</span><span class="txt">点 一 下</span></div>
@@ -268,7 +271,7 @@ musicBtn.addEventListener('click',ev=>{
 
 /* tap anywhere to show / change; interactive bits stop propagation */
 document.body.addEventListener('click',ev=>{
-  if(ev.target.closest('#voteBox,#submitBtn,#sheet,.universe,#musicBtn'))return;
+  if(ev.target.closest('#voteBox,#submitBtn,#sheet,.universe,#musicBtn,#newyearLink'))return;
   next();sfxDing();
 });
 document.getElementById('vWant').addEventListener('click',ev=>vote('want',ev));
